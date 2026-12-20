@@ -20,7 +20,9 @@ jobs:
           distribution: corretto
           java-version: '21'
           cache: maven
-      - run: cd backend && sh mvnw -B test
+      - name: Run backend integration tests
+        working-directory: backend
+        run: ./mvnw -B test
         env:
           DB_PASSWORD: ci-only
           DB_NAME: flowforge_test
