@@ -1,0 +1,10 @@
+M4 rollback: first qty=5, no partial movement, READY, retry after restock qty=2
+M4 receive: 10 responses, 1 movement, qty=10
+M4 ship: 20 requests, 10 shipped, 10 insufficient, qty=0, 10 outgoing movements
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 23.13 s -- in cn.flowforge.InventoryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.520 s -- in cn.flowforge.IsolationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.316 s -- in cn.flowforge.RollbackTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.759 s -- in cn.flowforge.WorkspaceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  45.298 s
