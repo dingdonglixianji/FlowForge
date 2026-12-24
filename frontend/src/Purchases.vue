@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { states } from "./approval";
+import Timeline from "./Timeline.vue";
+import { states, type Run } from "./approval";
+const rounds = ref<Run[]>([]);
 import { computed, onMounted, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useRoute } from "vue-router";
@@ -47,7 +49,7 @@ const write = can(sale ? "sales.write" : "purchase.write");
 const post = can("inventory.post");
 const pending = sale ? "READY" : "APPROVED";
 const filter = ref(route.query.status === pending ? pending : "");
-const statuses = ["DRAFT"];
+const statuses = ["DRAFT","IN_REVIEW","APPROVED","REJECTED","WITHDRAWN"];
 const requests = new Map<string, string>();
 async function mutate<T>(path: string, body: unknown, method = "POST") {
   const fingerprint = JSON.stringify([method, path, body]);
@@ -140,8 +142,70 @@ async function show(row?: Pick<Order, "id">, edit = false) {
       ? normalize(await session.api<Order>(resource + "/" + row.id))
       : blank();
     editing.value = edit;
+    rounds.value =
+      row && !sale && (can("purchase.all") || form.value.own)
+        ? await session.api<Run[]>("purchases/" + row.id + "/history")
+        : [];
     open.value = true;
   } catch {}
+}
+async function transition(action: string) {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    const current = form.value;
+    const payload: { version: number; reason?: string } = {
+      version: current.version,
+    };
+    if (action === "cancel") {
+      const result = await ElMessageBox.prompt(
+        "取消后无法继续收发货，请填写原因",
+        "取消" + title + "单",
+        {
+          inputPattern: /\S/,
+          inputErrorMessage: "请输入取消原因",
+          confirmButtonText: "确认取消",
+          cancelButtonText: "返回",
+        },
+      );
+      payload.reason = result.value;
+    }
+    if (action === "receive" || action === "ship") {
+      await ElMessageBox.confirm(
+        current.orderNo +
+          " · " +
+          current.warehouseName +
+          "，共 " +
+          current.items.length +
+          " 种商品" +
+          (current.items.length === 1
+            ? "（" +
+              current.items[0].name +
+              " " +
+              current.items[0].qty +
+              " " +
+              current.items[0].unit +
+              "）"
+            : "") +
+          "。确认后将整单" +
+          direction +
+          "，不可撤销。",
+        "确认" + direction,
+        {
+          confirmButtonText: "确认" + direction,
+          cancelButtonText: "返回",
+          type: "warning",
+        },
+      );
+    }
+    await mutate(resource + "/" + current.id + "/" + action, payload);
+    await show(form.value, action === "revise");
+    await load();
+    ElMessage.success(title + "单状态已更新");
+  } catch {
+  } finally {
+    busy.value = false;
+  }
 }
 // Preview in integer cents. Persisted amounts always come from the API.
 function cents(line: Line) {
@@ -439,8 +503,33 @@ async function save() {
             @click="editing = true"
             >编辑草稿</el-button
           >
+          <template v-if="!editing && write && form.own">
+            <el-button
+              v-if="form.status === 'DRAFT'"
+              :loading="busy"
+              type="primary"
+              @click="transition('submit')"
+              >{{ sale ? "提交销售单" : "提交审批" }}</el-button
+            >
+            <el-button
+              v-if="form.status === 'IN_REVIEW'"
+              :loading="busy"
+              @click="transition('withdraw')"
+              >撤回申请</el-button
+            >
+            <el-button
+              v-if="['REJECTED', 'WITHDRAWN'].includes(form.status)"
+              :loading="busy"
+              type="primary"
+              @click="transition('revise')"
+              >修订为草稿</el-button
+            >
+          </template>
         </div>
-</form
+        <template v-if="!editing && rounds.length"
+          ><h3>审批历史</h3>
+          <Timeline v-for="run in rounds" :key="run.runId" :run="run" />
+        </template></form
     ></el-drawer>
   </article>
 </template>
