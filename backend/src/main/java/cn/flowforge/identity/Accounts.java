@@ -24,12 +24,12 @@ class Accounts {
         long t=lastId();
         db.update("insert into memberships(tenant_id,user_id) values(?,?)",t,uid);
         long member=lastId();
-        long admin=addRole(t,"ADMIN","企业管理员",List.of("org.manage","product.read","product.write"));
+        long admin=addRole(t,"ADMIN","企业管理员",List.of("org.manage","product.read","product.write","warehouse.read","warehouse.write","supplier.read","supplier.write","customer.read","customer.write","purchase.write","purchase.all"));
         db.update("insert into member_roles values(?,?,?)",t,member,admin);
-        addRole(t,"STORE","仓管",List.of("product.read","product.write"));
-        addRole(t,"AUDIT","审计员",List.of("product.read"));
-        addRole(t,"BUY","采购员",List.of("product.read"));
-        addRole(t,"SELL","销售员",List.of("product.read"));
+        addRole(t,"STORE","仓管",List.of("product.read","product.write","warehouse.read","warehouse.write"));
+        addRole(t,"AUDIT","审计员",List.of("product.read","warehouse.read","supplier.read","customer.read","purchase.all"));
+        addRole(t,"BUY","采购员",List.of("product.read","warehouse.read","supplier.read","supplier.write","purchase.write"));
+        addRole(t,"SELL","销售员",List.of("product.read","warehouse.read","customer.read","customer.write"));
         addRole(t,"LEAD","主管",List.of("product.read"));
         addRole(t,"FINANCE","财务",List.of("product.read"));
         return uid;
@@ -46,6 +46,9 @@ class Accounts {
 
     void grant(long t,long role,List<String> permissions){
         var effective=new HashSet<>(permissions);
+        for(String key:List.of("warehouse","supplier","customer"))
+            if(effective.contains(key+".write"))effective.add(key+".read");
+        if(effective.contains("purchase.write"))effective.addAll(List.of("warehouse.read","supplier.read"));
         if(!db.queryForList("select code from permissions",String.class).containsAll(permissions)
             || !permissions.contains("product.read"))
             throw new ResponseStatusException(BAD_REQUEST,"角色须包含商品查看权限，且权限必须有效");
