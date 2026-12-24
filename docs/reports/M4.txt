@@ -1,0 +1,17 @@
+M4 rollback: first qty=5, no partial movement, READY, retry after restock qty=2
+M4 receive: 10 responses, 1 movement, qty=10
+M4 ship: 20 requests, 10 shipped, 10 insufficient, qty=0, 10 outgoing movements
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 15.38 s -- in cn.flowforge.InventoryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.770 s -- in cn.flowforge.IsolationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.424 s -- in cn.flowforge.RollbackTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-19T21:36:01+08:00
+
+> frontend@1.0.0 test
+> node smoke.mjs && node purchasing.mjs && node approval.mjs
+
+Chrome smoke passed
+M2 Chrome passed
+M3 Chrome passed
+M4 Chrome passed: received 20, shipped 6, replayed HTTP request, 14 remaining, 2 movements
