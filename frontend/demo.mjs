@@ -6,14 +6,16 @@ import assert from "node:assert/strict";
 const mode = process.argv[2];
 const ports = {
   "--test": 5174,
+  "--load": 8081,
+  "--record": 5174,
   "--compose-test": 8180,
   "--dev": 5173,
   "--compose-dev": 8180,
 };
 if (!Object.hasOwn(ports, mode))
-  throw Error("请指定 --test、--dev、--compose-test、--compose-dev");
+  throw Error("请指定 --test、--dev、--compose-test、--compose-dev、--load 或 --record");
 const testing =
-    mode === "--test" || mode === "--compose-test",
+    mode === "--record" || mode === "--test" || mode === "--compose-test",
   baseURL = "http://127.0.0.1:" + ports[mode];
 const browser = testing ? await chromium.launch({ channel: "chrome" }) : null;
 const suffix = randomUUID().slice(0, 8),
@@ -186,6 +188,23 @@ async function run() {
   ];
   const A = await company(admin, members, "上海");
   for (const [u] of members) await u.switchTo(admin.tenant);
+  const fixture = {
+    admin,
+    buyer,
+    seller,
+    lead,
+    finance,
+    store,
+    b,
+    A,
+    approve,
+    submit,
+    receive,
+    stock,
+  };
+  if (mode === "--load") return (await import("./load.mjs")).benchmark(fixture);
+  if (mode === "--record")
+    return (await import("./record.mjs")).record(fixture);
   const po = await A.purchase(buyer, 20, "600.00");
   assert.equal(po.amount, "12000.00");
   if (!testing) {
@@ -269,6 +288,14 @@ async function run() {
   await page.reload();
   await page.locator(".line").getByText("20", { exact: true }).waitFor();
   await page.screenshot({ path: "../.local/dashboard.png" });
+  await page.getByRole("link", { name: "核对库存流水" }).click();
+  await page.getByRole("link", { name: po.orderNo }).click();
+  await page.getByRole("link", { name: /返回库存流水/ }).click();
+  await page.getByPlaceholder("商品名称或 SKU").fill("missing");
+  await page.getByRole("button", { name: "查询" }).click();
+  await page.getByText(/没有匹配的记录/).waitFor();
+  await page.getByRole("button", { name: "重置" }).click();
+  await page.getByRole("link", { name: so.orderNo }).waitFor();
   await page.getByRole("link", { name: "操作审计" }).click();
   await page.getByText(log.items[0].traceId, { exact: true }).waitFor();
   await page.screenshot({ path: "../.local/audit.png" });
