@@ -18,6 +18,98 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 
 class IsolationTest extends ApiFixture {
+    @Test void approval() throws Exception{
+        Client a=new Client(),b=new Client(),lead=new Client(),second=new Client(),fin=new Client();
+        account(a);account(b);
+        String tenant=a.read("me").get("tenantId").asText();
+        var target=new Switch(tenant);
+        var roles=a.read("roles");
+        String l=roles.at("/items/5/id").asText(), f=roles.at("/items/6/id").asText();
+        a.post("warehouses",entry(null,true));a.post("partners",entry("SUPPLIER",true));
+        a.post("products",new Product("P","物料","件",true,0));
+        String p=first(a,"products");
+        var draft=new HashMap<String,Object>();
+        draft.put("supplierId",first(a,"partners?kind=SUPPLIER"));draft.put("warehouseId",first(a,"warehouses"));
+        draft.put("items",List.of(Map.of("productId",p,"qty",1,"unitPrice","9999.99")));
+        String low="purchases/"+a.post("purchases",draft).get("id").asText();
+        var v0=Map.of("version",0);
+        a.call("POST",low+"/submit",v0,409);
+        a.call("POST","workflows",Map.of("threshold",1,"low",List.of(l),"high",List.of(first(b,"roles"))),400);
+        b.call("POST",publish(a,l,f,10000),Map.of(),404);
+        var bRoles=b.read("roles");
+        publish(b,bRoles.at("/items/5/id").asText(),bRoles.at("/items/6/id").asText(),5000);
+        assertEquals(1,a.read("workflows").get("total").asInt());
+        var self=a.read("members").at("/items/0");
+        a.call("PUT","members/"+self.get("id").asText(),new Member(self.get("email").asText(),
+                new String[]{roles.at("/items/0/id").asText(),l},true),200);
+        a.call("POST",low+"/submit",v0,409);
+        String financeEmail=account(fin);
+        for(Client c:List.of(lead,second,fin)){
+            a.post("members",new Member(c==fin?financeEmail:account(c),new String[]{c==fin?f:l},true));
+            c.post("me/active-tenant",target);
+        }
+        lead.call("GET","workflows",null,403);
+        a.post(low+"/submit",v0);
+        assertEquals(0,a.read("tasks").get("total").asInt());
+        String task="tasks/"+lead.read("tasks").at("/items/0/taskId").asText()+"/decision";
+        var yes=Map.of("decision","APPROVE");
+        a.call("POST",task,yes,403);fin.call("POST",task,yes,403);
+        b.call("POST",task,yes,404);b.call("GET",low+"/history",null,404);
+        assertEquals(0,b.read("tasks").get("total").asInt());
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var gate=new java.util.concurrent.CyclicBarrier(2);
+            var results=List.of(lead,second).stream().map(c->pool.submit(()->{
+                gate.await();return c.call("POST",task,yes,0).asInt();
+            })).toList();
+            assertEquals(Set.of(200,409),Set.of(results.get(0).get(),results.get(1).get()));
+        }
+        assertEquals("APPROVED",a.read(low).get("status").asText());
+        assertEquals(2,a.read(low+"/history").get(0).get("actions").size());
+        draft.put("items",List.of(Map.of("productId",p,"qty",1,"unitPrice","10000.00")));
+        String high="purchases/"+a.post("purchases",draft).get("id").asText();
+        a.post(high+"/submit",v0);
+        publish(a,l,f,20000);
+        String h="tasks/"+lead.read("tasks").at("/items/0/taskId").asText()+"/decision";
+        String fm="members/"+a.read("members").at("/items/3/id").asText();
+        a.call("PUT",fm,new Member(financeEmail,new String[]{f},false),200);
+        lead.call("POST",h,yes,409);
+        assertEquals(1,a.read(high+"/history").at("/0/actions").size());
+        assertEquals(1,lead.read("tasks").get("total").asInt());
+        a.call("PUT",fm,new Member(financeEmail,new String[]{f},true),200);
+        lead.post(h,yes);
+        assertEquals("IN_REVIEW",a.read(high).get("status").asText());
+        var pending=fin.read("tasks").at("/items/0");
+        assertEquals(1,pending.get("version").asInt());
+        String ft="tasks/"+pending.get("taskId").asText()+"/decision";
+        fin.call("POST",ft,Map.of("decision","REJECT"),400);
+        fin.post(ft,Map.of("decision","REJECT","comment","需补充报价"));
+        fin.call("POST",ft,yes,409);
+        assertEquals("REJECTED",a.read(high).get("status").asText());
+        assertEquals(1,fin.read("tasks?view=DONE").get("total").asInt());
+        a.post(high+"/revise",Map.of("version",3));
+        a.post(high+"/submit",Map.of("version",4));
+        String old="tasks/"+lead.read("tasks").at("/items/0/taskId").asText()+"/decision";
+        a.post(high+"/withdraw",Map.of("version",5));
+        lead.call("POST",old,yes,409);
+        a.post(high+"/revise",Map.of("version",6));
+        draft.put("version",7);draft.put("note","新报价");
+        a.call("PATCH",high,draft,200);
+        a.post(high+"/submit",Map.of("version",8));
+        lead.post("tasks/"+firstTask(lead)+"/decision",yes);
+        assertEquals("APPROVED",a.read(high).get("status").asText());
+        var history=a.read(high+"/history");
+        assertEquals(3,history.size());assertEquals(2,history.at("/0/version").asInt());
+        assertEquals("WITHDRAWN",history.at("/1/status").asText());
+        assertEquals("",history.at("/2/snapshot/note").asText());
+        assertEquals("新报价",history.at("/0/snapshot/note").asText());
+        assertEquals(4,a.read("tasks?view=MINE").get("total").asInt());
+        assertEquals(4,db.queryForObject("select count(*) from audit_logs where tenant_id=? and action='SUBMIT'",Integer.class,tenant));
+        assertTrue(db.queryForObject("select count(*) from notifications where tenant_id=?",Integer.class,tenant)>0);
+        String max="9999999999999999.99";
+        a.post("workflows",Map.of("threshold",max,"low",List.of(l),"high",List.of(f)));
+        assertEquals(max,a.read("workflows").at("/items/2/design/threshold").asText());
+    }
+    String firstTask(Client c)throws Exception{return c.read("tasks").at("/items/0/taskId").asText();}
     @Test void purchasing() throws Exception {
         Client a=new Client(),b=new Client(),buyer=new Client(),audit=new Client();
         account(a);account(b);
