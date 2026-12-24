@@ -33,6 +33,8 @@ const router = createRouter({
       component: () => import("./Directory.vue"),
     },
     { path: "/purchases", component: () => import("./Purchases.vue") },
+    { path: "/sales", component: () => import("./Purchases.vue") },
+    { path: "/inventory", component: () => import("./Inventory.vue") },
     { path: "/:kind(products|members|roles)", component: Records },
     { path: "/:any(.*)*", redirect: "/products" },
   ],
