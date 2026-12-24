@@ -144,6 +144,91 @@ try {
   await a.getByText("第 3 轮 · 流程 V1", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log("M3 Chrome passed");
+  const store = await user("仓储测试");
+  await admin.api("members", {
+    email: store.email,
+    roleIds: [roles.find((r) => r.code === "STORE").id],
+    active: true,
+  });
+  await store.switchTo(admin.tenant);
+  const w = store.page;
+  pages.push(w);
+  assert.equal((await store.api("inventory/balances")).total, 0);
+  await w.goto("/#/purchases");
+  await click(w, "详情");
+  await click(w, "确认收货");
+  await w
+    .locator(".el-message-box")
+    .getByRole("button", { name: "确认入库" })
+    .click();
+  await w.locator(".el-table").getByText("已收货", { exact: true }).waitFor();
+  assert.equal((await store.api("inventory/balances")).items[0].qty, 20);
+  await admin.api("partners", {
+    code: "KH01",
+    name: "星辉工业",
+    kind: "CUSTOMER",
+    active: true,
+  });
+  await a.goto("/#/sales");
+  await click(a, "新建销售单");
+  for (const [i, name] of ["星辉工业", "上海中心仓", "伺服电机"].entries()) {
+    const target = a.locator(".order .el-select").nth(i);
+    await target.click();
+    const list = await target
+      .locator("[role=combobox]")
+      .getAttribute("aria-controls");
+    await a
+      .locator("#" + list + " .el-select-dropdown__item")
+      .filter({ hasText: name })
+      .click();
+  }
+  await a.getByLabel("数量", { exact: true }).fill("6");
+  await a.getByLabel("单价", { exact: true }).fill("900.00");
+  await click(a, "保存草稿");
+  await click(a, "提交销售单");
+  await a.locator(".el-table").getByText("待出库", { exact: true }).waitFor();
+  assert.equal((await store.api("inventory/balances")).items[0].qty, 20);
+  await w.goto("/#/sales");
+  await click(w, "详情");
+  await click(w, "确认出库");
+  const posted = w.waitForResponse((r) => r.url().endsWith("/ship"));
+  await w
+    .locator(".el-message-box")
+    .getByRole("button", { name: "确认出库" })
+    .click();
+  const response = await posted;
+  assert.equal(response.status(), 200);
+  const req = response.request();
+  const replay = await w.request.post(req.url(), {
+    headers: req.headers(),
+    data: req.postData(),
+  });
+  assert.equal(replay.status(), 200);
+  assert.deepEqual(await replay.json(), await response.json());
+  await w.goto("/#/inventory");
+  await w.getByText("14 台", { exact: true }).first().waitFor();
+  await click(w, "查看流水");
+  await w.getByText("销售出库", { exact: true }).waitFor();
+  await w.getByText("采购入库", { exact: true }).waitFor();
+  const movements = await store.api("inventory/movements");
+  assert.equal(movements.total, 2);
+  assert.deepEqual(
+    movements.items.map((r) => r.delta),
+    [-6, 20],
+  );
+  assert.equal(movements.items[0].balanceAfter, 14);
+  await w.mouse.move(0, 0);
+  await w.waitForTimeout(3300);
+  await w.screenshot({ path: "../.local/inventory.png" });
+  await w.getByRole("link", { name: /SO-/ }).click();
+  await w
+    .locator(".el-drawer")
+    .getByText("星辉工业", { exact: true })
+    .waitFor();
+  assert.deepEqual(errors, []);
+  console.log(
+    "M4 Chrome passed: received 20, shipped 6, replayed HTTP request, 14 remaining, 2 movements",
+  );
 } catch (e) {
   for (const p of pages)
     console.log((await p.locator("body").innerText()).slice(-400));

@@ -193,6 +193,16 @@ async function logout() {
             to="/purchases"
             ><ClipboardList />采购订单</router-link
           >
+          <router-link
+            v-if="
+              can('sales.write') || can('sales.all') || can('inventory.post')
+            "
+            to="/sales"
+            ><ShoppingCart />销售订单</router-link
+          >
+          <router-link v-if="can('inventory.read')" to="/inventory"
+            ><PackageSearch />库存管理</router-link
+          >
           <template v-if="session.me.permissions.includes('org.manage')"
             ><router-link to="/members"><Users />企业成员</router-link
             ><router-link to="/roles"

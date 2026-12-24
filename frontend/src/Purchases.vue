@@ -49,7 +49,17 @@ const write = can(sale ? "sales.write" : "purchase.write");
 const post = can("inventory.post");
 const pending = sale ? "READY" : "APPROVED";
 const filter = ref(route.query.status === pending ? pending : "");
-const statuses = ["DRAFT","IN_REVIEW","APPROVED","REJECTED","WITHDRAWN"];
+const statuses = sale
+  ? ["DRAFT", "READY", "SHIPPED", "CANCELLED"]
+  : [
+      "DRAFT",
+      "IN_REVIEW",
+      "REJECTED",
+      "WITHDRAWN",
+      "APPROVED",
+      "RECEIVED",
+      "CANCELLED",
+    ];
 const requests = new Map<string, string>();
 async function mutate<T>(path: string, body: unknown, method = "POST") {
   const fingerprint = JSON.stringify([method, path, body]);
@@ -524,7 +534,22 @@ async function save() {
               @click="transition('revise')"
               >修订为草稿</el-button
             >
+            <el-button
+              v-if="
+                form.status === pending || (sale && form.status === 'DRAFT')
+              "
+              :disabled="busy"
+              @click="transition('cancel')"
+              >取消订单</el-button
+            >
           </template>
+          <el-button
+            v-if="!editing && post && form.status === pending"
+            type="primary"
+            :loading="busy"
+            @click="transition(sale ? 'ship' : 'receive')"
+            >{{ sale ? "确认出库" : "确认收货" }}</el-button
+          >
         </div>
         <template v-if="!editing && rounds.length"
           ><h3>审批历史</h3>

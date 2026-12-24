@@ -15,7 +15,8 @@ import static org.springframework.http.HttpStatus.*;
 public class Orders {
     // All identifiers are constants, never supplied by an API caller.
     public enum Kind {
-        PURCHASE("purchase","supplier","PO-","APPROVED","RECEIVED");
+        PURCHASE("purchase","supplier","PO-","APPROVED","RECEIVED"),
+        SALE("sales","customer","SO-","READY","SHIPPED");
         public final String table,partner,prefix,pending,posted;
         Kind(String table,String partner,String prefix,String pending,String posted){
             this.table=table;this.partner=partner;this.prefix=prefix;this.pending=pending;this.posted=posted;
@@ -35,20 +36,21 @@ public class Orders {
     private static final String HEADER="""
         select cast(o.id as char) id,o.order_no orderNo,o.{partner}_name {partner}Name,o.warehouse_name warehouseName,
         cast(o.{partner}_id as char) {partner}Id,cast(o.warehouse_id as char) warehouseId,
-        o.status,o.version,o.note,cast(o.amount as char) amount,u.email applicant,
+        o.status,o.version,o.note,o.cancel_reason cancelReason,cast(o.amount as char) amount,u.email applicant,
         (o.created_by=?) own,date_format(o.updated_at,'%Y-%m-%dT%H:%i:%sZ') updatedAt
         from {order}_orders o join memberships m on o.tenant_id=m.tenant_id and o.created_by=m.id
         join users u on u.id=m.user_id
         """;
     private static final String SCOPE="""
-         where o.tenant_id=? and (? or (? and o.created_by=?))
+         where o.tenant_id=? and (? or (? and o.created_by=?) or (? and o.status=?) or (? and o.status=?))
         """;
 
     private List<Object> scope(Kind k,Scope a){
         var p=a.permissions();
         boolean all=p.contains(k.table+".all"),own=p.contains(k.table+".write");
-        if(!(all||own))throw new ResponseStatusException(FORBIDDEN,"没有单据访问权限");
-        return new ArrayList<>(List.of(a.tenant(),all,own,a.member()));
+        boolean post=p.contains("inventory.post"),posted=p.contains("inventory.read");
+        if(!(all||own||post||posted))throw new ResponseStatusException(FORBIDDEN,"没有单据访问权限");
+        return new ArrayList<>(List.of(a.tenant(),all,own,a.member(),post,k.pending,posted,k.posted));
     }
 
     public Object list(Kind k,Scope a,String q,String status,int page,int size){
