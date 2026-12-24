@@ -26,6 +26,11 @@ import Records from "./Records.vue";
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    { path: "/dashboard", component: () => import("./Dashboard.vue") },
+    {
+      path: "/:kind(notifications|audit-logs)",
+      component: () => import("./Activity.vue"),
+    },
     { path: "/tasks", component: () => import("./Tasks.vue") },
     { path: "/workflows", component: () => import("./Workflows.vue") },
     {
@@ -36,7 +41,7 @@ const router = createRouter({
     { path: "/sales", component: () => import("./Purchases.vue") },
     { path: "/inventory", component: () => import("./Inventory.vue") },
     { path: "/:kind(products|members|roles)", component: Records },
-    { path: "/:any(.*)*", redirect: "/products" },
+    { path: "/:any(.*)*", redirect: "/dashboard" },
   ],
 });
 const app = createApp(App).use(createPinia()).use(router);
