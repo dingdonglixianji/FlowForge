@@ -1,0 +1,5 @@
+Docker Compose version v2.39.4
+config --quiet exit 0
+mysql
+api
+web

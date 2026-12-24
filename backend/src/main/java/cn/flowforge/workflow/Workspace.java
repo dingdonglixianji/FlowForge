@@ -38,10 +38,16 @@ public class Workspace {
                   union all select d+interval 1 day from days where d<date(utc_timestamp()+interval 8 hour)
                 )
                 select date_format(d,'%Y-%m-%d') as dayLabel,
-                  sum(if(delta>0,delta,0)) inbound,sum(if(delta<0,-delta,0)) outbound
-                from days left join stock_movements on tenant_id=?
-                  and created_at>=d-interval 8 hour and created_at<d+interval 16 hour
-                group by d order by d
+                  coalesce(t.inbound,0) inbound,coalesce(t.outbound,0) outbound
+                from days left join (
+                  select date(created_at+interval 8 hour) local_day,
+                    sum(if(delta>0,delta,0)) inbound,sum(if(delta<0,-delta,0)) outbound
+                  from stock_movements
+                  where tenant_id=?
+                    and created_at>=date(utc_timestamp()+interval 8 hour)-interval 6 day-interval 8 hour
+                    and created_at<date(utc_timestamp()+interval 8 hour)+interval 16 hour
+                  group by local_day
+                ) t on t.local_day=d order by d
                 """,a.tenant()));
         return result;
     }

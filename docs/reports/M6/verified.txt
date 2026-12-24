@@ -1,0 +1,19 @@
+docs/reports/M6/before
+ship 320 226.46 req/s 77.48 ms P95 0 errors
+warmup 40 270.29 req/s 16.72 ms P95 0 errors
+dashboard-1 320 105.82 req/s 11.23 ms P95 0 errors
+dashboard-8 320 518.82 req/s 18.55 ms P95 0 errors
+dashboard-16 320 788.43 req/s 24.77 ms P95 0 errors
+docs/reports/M6/after
+ship 320 211.39 req/s 91.02 ms P95 0 errors
+warmup 40 330.27 req/s 15.42 ms P95 0 errors
+dashboard-1 320 143.55 req/s 8.68 ms P95 0 errors
+dashboard-8 320 763.07 req/s 14.88 ms P95 0 errors
+dashboard-16 320 902.51 req/s 21.29 ms P95 0 errors
+docs/reports/M6/sustained
+ship 320 238.08 req/s 72.22 ms P95 0 errors
+warmup 40 391.58 req/s 18.49 ms P95 0 errors
+dashboard-1 320 146.26 req/s 8.42 ms P95 0 errors
+dashboard-8 320 738.59 req/s 14.08 ms P95 0 errors
+dashboard-16 320 844.52 req/s 22.28 ms P95 0 errors
+sustain 29426 980.68 req/s 20.15 ms P95 0 errors

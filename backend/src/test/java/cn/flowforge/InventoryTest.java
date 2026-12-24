@@ -72,6 +72,23 @@ class InventoryTest extends ApiFixture {
         return store.read("inventory/balances?warehouseId="+warehouse+"&productId="+p1).at("/items/0/qty").asInt(-1);
     }
     int count(String sql){return db.queryForObject(sql,Integer.class,tenant);}
+    @Test void dashboardShanghaiDays()throws Exception{
+        setup();
+        String path=approved(List.of(line(p1,10)));
+        assertEquals(1,store.read("dashboard").get("receive").asInt());
+        store.post(path+"/receive",v(2));
+        // Shanghai midnight six days ago, expressed in the JDBC session's UTC.
+        db.update("""
+            update stock_movements set created_at=date(utc_timestamp()+interval 8 hour)-interval 6 day-interval 8 hour
+            where tenant_id=?
+            """,tenant);
+        assertEquals(10,store.read("dashboard").at("/days/0/inbound").asInt());
+        db.update("update stock_movements set created_at=created_at-interval 1 microsecond where tenant_id=?",tenant);
+        var summary=store.read("dashboard");
+        assertEquals(0,summary.get("receive").asInt());
+        for(var day:summary.get("days"))assertEquals(0,day.get("inbound").asInt());
+        assertEquals(10,qty());
+    }
     @Test void concurrentPosting()throws Exception{
         setup();
         String path=approved(List.of(line(p1,10)));

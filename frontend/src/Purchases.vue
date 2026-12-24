@@ -377,6 +377,11 @@ async function save() {
       :close-on-click-modal="false"
       destroy-on-close
     >
+      <router-link
+        v-if="route.query.from === 'movements'"
+        to="/inventory?view=movements"
+        >← 返回库存流水</router-link
+      >
       <form class="order" @submit.prevent="save">
         <div class="targets">
           <div>

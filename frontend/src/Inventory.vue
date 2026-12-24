@@ -125,6 +125,15 @@ onMounted(() => load());
             @clear="search"
           />
           <el-button @click="search">查询</el-button>
+          <el-button
+            v-if="product || warehouse"
+            @click="
+              product = '';
+              warehouse = '';
+              search();
+            "
+            >重置</el-button
+          >
         </template>
         <span>共 {{ total }} 条记录</span>
       </div>
@@ -177,7 +186,7 @@ onMounted(() => load());
               ><router-link
                 :to="{
                   path: '/' + row.source,
-                  query: { id: row.orderId },
+                  query: { id: row.orderId, from: 'movements' },
                 }"
                 >{{ row.orderNo }}</router-link
               ><small>{{

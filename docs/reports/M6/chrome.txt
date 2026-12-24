@@ -1,0 +1,9 @@
+
+> frontend@1.0.0 test
+> node smoke.mjs && node purchasing.mjs && node approval.mjs && node demo.mjs --test
+
+Chrome smoke passed
+M2 Chrome passed
+M3 Chrome passed
+M4 Chrome passed: received 20, shipped 6, replayed HTTP request, 14 remaining, 2 movements
+M5 Chrome passed: B 9999.99 lead only; A 12000 lead + finance; inbox read; 0 -> 20 -> 14 -> 14; 2 movements; B M01=1, PO/SO 404; A actors, audit and source verified

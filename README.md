@@ -1,5 +1,122 @@
 # FlowForge 多企业进销存与审批平台
 
+## M6 验收与求职材料
+
+[三分钟演示 MP4](docs/FlowForge-M6.mp4) · [压测与部署报告](docs/reports/M6/README.md) · [SQL 设计取舍](docs/decisions/007-performance.md)
+
+从下方 Windows 本地运行和 Chrome 自动验收步骤启动 MySQL、8081 测试后端与 5174 测试前端。使用新 PowerShell 终端，在仓库根目录执行。测试只向独立测试库追加随机企业，保留旧数据。运行压测期间不要同时跑回归或录屏。
+
+```powershell
+Push-Location frontend
+npm.cmd ci
+npm.cmd run build
+npm.cmd test
+node demo.mjs --load --sustain
+Pop-Location
+$run = Get-ChildItem .local -Directory -Filter 'load-*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+node scripts/check-load.mjs $run.FullName
+$summary = Get-Content (Join-Path $run.FullName 'summary.json') -Raw | ConvertFrom-Json
+.\scripts\explain.ps1 -Tenant $summary.tenant | Tee-Object (Join-Path $run.FullName 'plan.txt')
+node scripts/check-load.mjs docs/reports/M6/before docs/reports/M6/after docs/reports/M6/sustained
+```
+
+若已经安装依赖并运行 Vite，跳过 npm ci，避免替换运行中的依赖。压测直接访问 8081，省略 --sustain 可只跑 320 单出库和三档工作台短测。原始样本位于 .local/load-时间戳。SQL 对照脚本使用 .local 下的 MySQL 客户端和本地测试库，自动从 Workspace.java 提取现行查询，并读取 scripts/dashboard-before.sql。请在生成数据后七日内运行。旧版 HTTP 基线来自升级前的服务，当前版本可重测新版与同库新旧 SQL，可直接复算旧版留档。
+
+本机 16 并发持续读取工作台 30 秒，29,426 次完成，P95 20.15 ms，错误率 0%。三轮出库测试每轮 320 张单，1,920 台降到 0，流水和审计全部对平。详见报告中的单会话与硬件限制。
+
+### 重新录屏
+
+需要 Chrome 和支持 libass、libx264 的 FFmpeg。录制仅操作 5174 测试前端。先运行下列命令，若 ffmpeg 不在 PATH 中，在编码前将环境变量 FFMPEG 设置为 ffmpeg.exe 的绝对路径。
+
+```powershell
+Push-Location frontend
+node demo.mjs --record
+if ($LASTEXITCODE) { throw '录屏失败，请检查测试服务' }
+$movie = Get-ChildItem ../.local -Directory -Filter 'movie-*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+node encode.mjs $movie.FullName
+Pop-Location
+```
+
+编码会覆盖 docs/FlowForge-M6.mp4。录屏按 18 个业务步骤采集 Chrome 视口，逐段调整播放速度到 10 秒并叠加中文字幕，无旁白。原始帧和时间戳保留在本机 .local。视频从规则发布开始，账号、基础资料和草稿由真实接口预先创建。
+
+### 部署复验
+
+2026-12-20 已在 Docker Desktop 4.103.0、WSL 2、Linux Engine 29.10.2 和 Compose v5.8.1 上通过全栈验收。Chrome 经 Nginx 完成双企业演示，三个容器强制重建后仍健康，MySQL 命名卷不变，22 行对账快照逐字节一致。见[部署证据](docs/reports/M6/README.md#容器重建复验)。
+
+启动 Docker Desktop，确认使用 Linux 容器。在项目根目录用 PowerShell 7 运行以下命令。需要 Chrome、Node 24 和空闲的本机 8180 端口。脚本会创建独立的随机项目和命名卷，无需启动宿主机 MySQL、Java 或 Vite。若已有验收栈占用端口，请先用下方停止命令释放端口。
+
+```powershell
+docker info --format '{{.OSType}}'
+.\scripts\test-compose.ps1
+```
+
+脚本构建并启动三项服务，通过 Nginx 执行 Chrome 端到端脚本，再用 `--force-recreate` 重建容器。核对三个容器 ID 均变化、MySQL 卷名保持不变、健康检查正常，并逐行比较库存余额、三笔流水、订单、审批轮次和审计。只有完整通过才写出 `.local/flowforgecheck*/verified.json`。同目录的 .env 含随机数据库凭据，请勿分享。脚本保留容器和卷，结束时打印停止命令。CI 另有新卷重建测试，托管作业尚未执行。
+
+本次验收栈使用 http://127.0.0.1:8180 ，数据库与 Windows 开发库相互独立。测试账号使用随机密码，不复用 5173 的凭据。如需手动演示，在 frontend 运行 `node demo.mjs --compose-dev` 另建一组可登录的演示账号。以下命令在仓库根目录管理本次验收栈，其他运行请替换项目名。
+
+```powershell
+$project = 'flowforgecheckfe4c64f358'
+docker compose --env-file ".local/$project/.env" -p $project -f deploy/compose.yaml ps
+# 停止并保留数据卷
+docker compose --env-file ".local/$project/.env" -p $project -f deploy/compose.yaml down
+# 使用同一卷恢复
+docker compose --env-file ".local/$project/.env" -p $project -f deploy/compose.yaml up -d --wait
+```
+
+已另行验证本机 Nginx 同源链路。将 Windows Nginx 1.28.0 解压为 .local/nginx-1.28.0，确保测试后端 8081 可用、8180 空闲且已生成 frontend/dist。在根目录运行 `.\scripts\test-nginx.ps1`。它复用 frontend/nginx.conf，替换监听地址、静态目录和 API 地址，运行配置检查、健康检查和 Chrome 验收后退出临时代理。
+
+## M5 快速演示
+
+启动 Windows 服务后打开 [数据工作台](http://127.0.0.1:5173/#/dashboard)。首次准备数据时在 frontend 执行 `npm.cmd run demo`。仅在本机开发环境执行一次即可。该命令通过真实 HTTP 接口创建一组随机账号、企业与单据，每次执行都会新增一组，已有数据保留。启动应用和迁移不会加载演示数据。凭据写入命令打印的 `.local/demo-随机串.json`，仅供本机使用，勿上传或截图。
+
+### 三分钟演示
+
+提前用独立浏览器配置文件分别登录下面的账号。普通标签页会共享会话。注册接口会给每个新账号创建自己的企业，演示时选择海川制造 A。北辰工业 B 已通过 9,999.99 元的单节点审批收货 1 台。
+
+| 时间 | 账号与操作 | 预期 |
+|---|---|---|
+| 0:00 | admin 在流程设计发布已有草稿 | 低于一万元走主管，达到一万元增加财务 |
+| 0:25 | buy 打开采购订单中的 20 台 × 600 元草稿并提交，lead 通过 | finance 工作台显示 1 个待办，store 库存无余额行，数量为 0 |
+| 1:00 | finance 通过，store 刷新工作台，从待收货进入详情确认收货 | 批准时仍为 0，收货后 20 台 |
+| 1:30 | sell 提交已有 6 台销售草稿，store 从待出库确认出库 | 余 14 台。用浏览器网络面板重发同一 ship 请求，保留原始请求键、会话和请求体，刷新后仍为两笔流水 |
+| 2:10 | admin 切到 B，以审计员查看 M01 和 A 的单据 | B 余 1 台。用 B 当前会话和 X-Context 请求 A 的采购、销售详情均为 404 |
+| 2:35 | admin 切回 A，从库存流水打开采购单，查看审批时间线，再在操作审计筛选出库 | 核对申请人、主管、财务、仓管与来源单。adminb 是 B 管理员 |
+
+自动复现使用下文 8081 与 5174 测试服务，在 frontend 执行 `node demo.mjs --test`。该脚本混合使用 Playwright 浏览器和真实 HTTP 会话，自动执行同键重放及跨租户请求。完整回归 `npm.cmd test` 还会操作 Chrome 中的流程发布、审批、收货和出库界面。测试使用独立随机数据，保留手动演示的草稿。
+
+![数据工作台](docs/dashboard.png)
+
+[站内通知截图](docs/inbox.png) · [操作审计截图](docs/audit.png)
+
+### 工作台与追溯接口
+
+沿用 /api/v1、X-Context 和写请求 CSRF 约定。列表支持 page、size，默认每页 20 条，上限 100。
+
+| 接口 | 范围和筛选 |
+|---|---|
+| GET /dashboard | 当前角色可处理的待办、本人未读数、可见的待收货与待出库数。inventory.read 可看包含今天的上海时间七个自然日，汇总各商品过账数量，不做单位换算 |
+| GET /notifications | 仅本企业当前成员，onlyUnread=true 仅未读 |
+| POST /notifications/{id}/read | 请求体为 {}，重复读取保留首次时间，其他收件人的记录返回 404 |
+| GET /audit-logs | audit.read，管理员、审计员默认拥有。action、traceId 精确查询，actor 邮箱与 resource 路径包含匹配。记录流程发布、采购审批及履约状态变更，不记录请求体、Cookie 和口令 |
+
+暂不提供推送或自动刷新，跨账号操作后点刷新。详见[设计取舍](docs/decisions/006-workspace.md)及[测试证据](docs/reports/M5.txt)。
+
+### Docker Compose 全栈部署
+
+需 Docker Compose v2 与 Linux 容器。仓库根目录执行以下 PowerShell 命令。若已有 .env，保留原有数据库密码。首次启动需要拉取镜像、Maven 和 npm 依赖。
+
+```powershell
+if (!(Test-Path .env)) {
+  "DB_PASSWORD=$([guid]::NewGuid().ToString('N'))","MYSQL_ROOT_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env -Encoding ascii
+}
+docker compose --env-file .env -f deploy/compose.yaml config --quiet
+docker compose --env-file .env -f deploy/compose.yaml up --build --wait --wait-timeout 240
+Invoke-RestMethod http://127.0.0.1:8180/api/v1/health
+docker compose --env-file .env -f deploy/compose.yaml ps
+```
+
+浏览器访问 http://127.0.0.1:8180 。Nginx 提供 Vue 静态文件并保留 /api 路径代理至 api:8082，数据库地址为 mysql:3306。宿主机仅绑定回环 8180。可选开发数据在 frontend 执行 `npm.cmd ci` 后运行 `node demo.mjs --compose-dev`。停止用 `docker compose --env-file .env -f deploy/compose.yaml down`，保留命名卷。该配置面向本机，生产还需 HTTPS、Secure Cookie 与独立密钥管理。当前本机安装和验收状态见上方部署复验。
+
 ## Windows 本地运行
 
 需要 JDK 21、Node 24、MySQL 8.4。下列命令从仓库根目录运行。
@@ -16,14 +133,38 @@ cd backend
 3. 另一终端运行 `cd frontend; npm.cmd ci; npm.cmd run dev -- --host 127.0.0.1`。访问 http://127.0.0.1:5173 。健康检查 http://127.0.0.1:8082/api/v1/health 。接口文档 http://127.0.0.1:8082/swagger-ui/index.html 。本机 8080 已被其他应用占用，演示后端默认使用 8082。
 4. 测试时在后端终端设置 `$env:DB_NAME='flowforge_test'`，执行 `.\mvnw.cmd test`。开发时恢复为 flowforge。前端执行 `npm.cmd run build`。
 
-- M0 搭建 Spring Boot 与 Vue 工程，接入 MySQL 迁移、健康检查和 Flowable 事务回滚测试
-- M1 实现企业注册切换、成员角色授权、租户隔离与商品管理
-- M2 增加仓库和往来单位管理，实现采购草稿、金额复算与明细快照
-- M3 接入可配置金额分支审批，支持版本发布、待办、撤回和驳回重提
-- M4 实现采购收货、销售出库、库存流水与幂等并发扣减
-- M5 上线数据工作台、站内通知和操作审计，接入演示数据与全栈部署
+容器方式见下方全栈部署。Compose 的 MySQL 仅开放给容器网络，宿主机测试使用独立的 flowforge_test。
 
-[实施记录](docs/PROGRESS.md)
+```mermaid
+flowchart LR
+  Vue --> Nginx
+  Nginx -->|同源 /api| Spring[Spring Boot 模块化单体]
+  Spring --> MySQL
+  Spring -->|共享事务| Flowable
+  Flowable --> MySQL
+```
+
+详见 [实施记录](docs/PROGRESS.md)。
+
+## 本机快捷启动与验收
+
+本工作区已经准备好 .local 下的 JDK、MySQL 和 backend/target 下的可执行包。先访问 http://127.0.0.1:5173 ，若已在运行则无需重复启动。重启电脑后从项目根目录分三个 PowerShell 终端执行以下命令，每行一个终端。等待数据库 ready 后启动后端。
+
+```powershell
+.\scripts\local-db.ps1
+.\scripts\api.ps1
+cd frontend; npm.cmd run dev -- --host 127.0.0.1
+```
+
+修改后端源码后重新打包。以下命令使用本机 JDK 和本地网络配置。在无代理环境去掉 -s 及其参数。切勿把 .local 加入版本库。
+
+```powershell
+$env:JAVA_HOME=(Resolve-Path .local/jdk21*).Path
+$env:DB_PASSWORD=Get-Content .local/password
+$env:DB_NAME='flowforge_test'
+cd backend
+.\mvnw.cmd -s ../.local/settings.xml -B package
+```
 
 ### 演示账号与操作
 
@@ -37,7 +178,7 @@ cd backend
 
 ### Chrome 自动验收
 
-需要本机 Chrome，使用独立数据库 flowforge_test。先在 backend 运行 .\mvnw.cmd package 打包测试服务。新开两个终端分别执行前两行，服务启动后在第三个终端执行最后一行。脚本创建随机测试账号，截图写入 .local。
+需要本机 Chrome，使用独立数据库 flowforge_test。新开两个终端分别执行前两行，服务启动后在第三个终端执行最后一行。脚本创建随机测试账号，截图写入 .local。
 
 ```powershell
 .\scripts\api.ps1 -TestServer
@@ -60,6 +201,7 @@ erDiagram
   memberships ||--o{ products : creates
 ```
 
+已实现 M0 至 M6 的业务与测试功能，可从企业注册演示到采购审批、收货、销售出库和库存核对。工作台、通知和审计已接入，性能实测见 M6 报告。参见 [事务取舍](docs/decisions/001-platform.md)、[权限设计](docs/decisions/002-identity.md)、[采购草稿设计](docs/decisions/003-purchasing.md)、[流程版本与事务边界](docs/decisions/004-workflow.md) 和 [库存并发设计](docs/decisions/005-inventory.md)。
 
 ## M2 采购演示
 
@@ -154,6 +296,9 @@ sequenceDiagram
   Note over A,D: 处理任务时重新锁单并校验候选角色，失败则联合回滚
 ```
 
+### 回归测试
+
+按前文使用 flowforge_test 执行 Maven Wrapper package，启动 8081 测试后端与 5174 测试前端。frontend 内执行 `npm.cmd test` 依次运行 M1 至 M5。仅跑审批和库存用 `node approval.mjs`，脚本通过真实接口准备账号和订单，再用独立 Chrome 会话演示发布、撤回、拒绝、重新审批、入库和出库。测试数据保留在测试库。
 
 ## M4 收货、出库与库存核对
 
@@ -190,55 +335,3 @@ sequenceDiagram
 | 同键 10 次并发收货 | 返回相同结果，余额 10，入库流水 1 笔 |
 | 余额 10，20 张不同销售单并发各扣 1 | 成功 10、库存不足 10，余额 0，出库流水 10 笔 |
 | 两项明细中第二项缺货 | 第一项余额保持 5，订单仍待出库，无新增出库流水、审计或幂等记录；补货后原键重试成功 |
-
-## M5 快速演示
-
-启动 Windows 服务后打开 [数据工作台](http://127.0.0.1:5173/#/dashboard)。首次准备数据时在 frontend 执行 `npm.cmd run demo`。仅在本机开发环境执行一次即可。该命令通过真实 HTTP 接口创建一组随机账号、企业与单据，每次执行都会新增一组，已有数据保留。启动应用和迁移不会加载演示数据。凭据写入命令打印的 `.local/demo-随机串.json`，仅供本机使用，勿上传或截图。
-
-### 三分钟演示
-
-提前用独立浏览器配置文件分别登录下面的账号。普通标签页会共享会话。注册接口会给每个新账号创建自己的企业，演示时选择海川制造 A。北辰工业 B 已通过 9,999.99 元的单节点审批收货 1 台。
-
-| 时间 | 账号与操作 | 预期 |
-|---|---|---|
-| 0:00 | admin 在流程设计发布已有草稿 | 低于一万元走主管，达到一万元增加财务 |
-| 0:25 | buy 打开采购订单中的 20 台 × 600 元草稿并提交，lead 通过 | finance 工作台显示 1 个待办，store 库存无余额行，数量为 0 |
-| 1:00 | finance 通过，store 刷新工作台，从待收货进入详情确认收货 | 批准时仍为 0，收货后 20 台 |
-| 1:30 | sell 提交已有 6 台销售草稿，store 从待出库确认出库 | 余 14 台。用浏览器网络面板重发同一 ship 请求，保留原始请求键、会话和请求体，刷新后仍为两笔流水 |
-| 2:10 | admin 切到 B，以审计员查看 M01 和 A 的单据 | B 余 1 台。用 B 当前会话和 X-Context 请求 A 的采购、销售详情均为 404 |
-| 2:35 | admin 切回 A，从库存流水打开采购单，查看审批时间线，再在操作审计筛选出库 | 核对申请人、主管、财务、仓管与来源单。adminb 是 B 管理员 |
-
-自动复现使用下文 8081 与 5174 测试服务，在 frontend 执行 `node demo.mjs --test`。该脚本混合使用 Playwright 浏览器和真实 HTTP 会话，自动执行同键重放及跨租户请求。完整回归 `npm.cmd test` 还会操作 Chrome 中的流程发布、审批、收货和出库界面。测试使用独立随机数据，保留手动演示的草稿。
-
-![数据工作台](docs/dashboard.png)
-
-[站内通知截图](docs/inbox.png) · [操作审计截图](docs/audit.png)
-
-### 工作台与追溯接口
-
-沿用 /api/v1、X-Context 和写请求 CSRF 约定。列表支持 page、size，默认每页 20 条，上限 100。
-
-| 接口 | 范围和筛选 |
-|---|---|
-| GET /dashboard | 当前角色可处理的待办、本人未读数、可见的待收货与待出库数。inventory.read 可看包含今天的上海时间七个自然日，汇总各商品过账数量，不做单位换算 |
-| GET /notifications | 仅本企业当前成员，onlyUnread=true 仅未读 |
-| POST /notifications/{id}/read | 请求体为 {}，重复读取保留首次时间，其他收件人的记录返回 404 |
-| GET /audit-logs | audit.read，管理员、审计员默认拥有。action、traceId 精确查询，actor 邮箱与 resource 路径包含匹配。记录流程发布、采购审批及履约状态变更，不记录请求体、Cookie 和口令 |
-
-暂不提供推送或自动刷新，跨账号操作后点刷新。详见[设计取舍](docs/decisions/006-workspace.md)及[测试证据](docs/reports/M5.txt)。
-
-### Docker Compose 全栈部署
-
-需 Docker Compose v2 与 Linux 容器。仓库根目录执行以下 PowerShell 命令。若已有 .env，保留原有数据库密码。首次启动需要拉取镜像、Maven 和 npm 依赖。
-
-```powershell
-if (!(Test-Path .env)) {
-  "DB_PASSWORD=$([guid]::NewGuid().ToString('N'))","MYSQL_ROOT_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env -Encoding ascii
-}
-docker compose --env-file .env -f deploy/compose.yaml config --quiet
-docker compose --env-file .env -f deploy/compose.yaml up --build --wait --wait-timeout 240
-Invoke-RestMethod http://127.0.0.1:8180/api/v1/health
-docker compose --env-file .env -f deploy/compose.yaml ps
-```
-
-浏览器访问 http://127.0.0.1:8180 。Nginx 提供 Vue 静态文件并保留 /api 路径代理至 api:8082，数据库地址为 mysql:3306。宿主机仅绑定回环 8180。可选开发数据在 frontend 执行 `npm.cmd ci` 后运行 `node demo.mjs --compose-dev`。停止用 `docker compose --env-file .env -f deploy/compose.yaml down`，保留命名卷。该配置面向本机，生产还需 HTTPS、Secure Cookie 与独立密钥管理。

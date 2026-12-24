@@ -46,6 +46,14 @@ jobs:
       - run: docker compose up --build --wait --wait-timeout 240
       - run: curl -fsS http://127.0.0.1:8180/api/v1/health
       - run: cd frontend && npm ci && node demo.mjs --compose-test
+      - name: Verify persisted data across container replacement
+        run: |
+          before=$(docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u flowforge -N flowforge -e "SELECT COUNT(*) FROM stock_movements"')
+          test "$before" = 3
+          docker compose up -d --force-recreate --wait --wait-timeout 240
+          curl -fsS http://127.0.0.1:8180/api/v1/health
+          after=$(docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u flowforge -N flowforge -e "SELECT COUNT(*) FROM stock_movements"')
+          test "$after" = "$before"
       - if: failure()
         run: docker compose logs --tail 100
       - if: always()

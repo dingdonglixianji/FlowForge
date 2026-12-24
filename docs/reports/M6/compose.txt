@@ -1,0 +1,1 @@
+unable to get image 'mysql:8.4': error during connect: in the default daemon configuration on Windows, the docker client must be run with elevated privileges to connect: Get "http://%2F%2F.%2Fpipe%2Fdocker_engine/v1.51/images/mysql:8.4/json": open //./pipe/docker_engine: The system cannot find the file specified.
