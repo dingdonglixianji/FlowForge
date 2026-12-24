@@ -171,6 +171,10 @@ async function logout() {
         <strong><Layers3 />FlowForge</strong>
         <nav>
           <router-link to="/products"><Boxes />商品管理</router-link>
+          <router-link to="/tasks"><ListChecks />审批中心</router-link>
+          <router-link v-if="can('org.manage')" to="/workflows"
+            ><Workflow />流程设计</router-link
+          >
           <router-link v-if="can('warehouse.read')" to="/warehouses"
             ><Warehouse />仓库管理</router-link
           >
