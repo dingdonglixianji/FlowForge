@@ -30,3 +30,23 @@ jobs:
         with:
           node-version: '24'
       - run: cd frontend && npm ci && npm run build
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: deploy/compose.yaml
+      DB_PASSWORD: ci-only-flowforge
+      MYSQL_ROOT_PASSWORD: ci-only-root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 240
+      - run: curl -fsS http://127.0.0.1:8180/api/v1/health
+      - run: cd frontend && npm ci && node demo.mjs --compose-test
+      - if: failure()
+        run: docker compose logs --tail 100
+      - if: always()
+        run: docker compose down
