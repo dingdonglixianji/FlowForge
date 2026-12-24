@@ -34,6 +34,10 @@ class ApprovalQueries {
                 where r.tenant_id=? and m.member_id=? and t.active and o.created_by<>m.member_id
                 and r.status='IN_REVIEW' and o.status='IN_REVIEW'
                 """;
+    long pending(Access.Scope a){
+        return db.queryForObject("select count(*) "+BASE.substring(BASE.indexOf("from approval_runs"))+PENDING,
+            Long.class,a.tenant(),a.member());
+    }
     @GetMapping("/tasks")
     Object tasks(@AuthenticationPrincipal Session s,@RequestParam(defaultValue="PENDING") View view,
                  @RequestParam(defaultValue="1") int page,@RequestParam(defaultValue="20") int size){
