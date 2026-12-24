@@ -1,0 +1,28 @@
+Engine 29.10.2 linux
+Docker Compose version v5.8.1
+flowforgecheckfe4c64f358-web-1 Up 35 seconds (healthy) 127.0.0.1:8180->80/tcp
+flowforgecheckfe4c64f358-api-1 Up 41 seconds (healthy)
+flowforgecheckfe4c64f358-mysql-1 Up 46 seconds (healthy) 3306/tcp, 33060/tcp
+mysql  Ver 8.4.13 for Linux on x86_64 (MySQL Community Server - GPL)
+GET / 200
+{
+  "api": true,
+  "database": true
+}
+before.tsv E1328A4F3EA6483BE94545EB16B4786886B9038A5E2211B88BE46114BFE5EF00
+after.tsv E1328A4F3EA6483BE94545EB16B4786886B9038A5E2211B88BE46114BFE5EF00
+#22 9.189 ✓ built in 4.43s
+#26 70.64 [INFO] BUILD SUCCESS
+ Container flowforgecheckfe4c64f358-mysql-1 Healthy
+ Container flowforgecheckfe4c64f358-api-1 Healthy
+ Container flowforgecheckfe4c64f358-api-1 Healthy
+ Container flowforgecheckfe4c64f358-mysql-1 Healthy
+ Container flowforgecheckfe4c64f358-web-1 Healthy
+ Container flowforgecheckfe4c64f358-mysql-1 Recreated
+ Container flowforgecheckfe4c64f358-api-1 Recreated
+ Container flowforgecheckfe4c64f358-web-1 Recreated
+ Container flowforgecheckfe4c64f358-mysql-1 Healthy
+ Container flowforgecheckfe4c64f358-api-1 Healthy
+ Container flowforgecheckfe4c64f358-api-1 Healthy
+ Container flowforgecheckfe4c64f358-mysql-1 Healthy
+ Container flowforgecheckfe4c64f358-web-1 Healthy
