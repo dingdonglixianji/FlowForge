@@ -171,6 +171,24 @@ async function logout() {
         <strong><Layers3 />FlowForge</strong>
         <nav>
           <router-link to="/products"><Boxes />商品管理</router-link>
+          <router-link v-if="can('warehouse.read')" to="/warehouses"
+            ><Warehouse />仓库管理</router-link
+          >
+          <router-link v-if="can('supplier.read')" to="/suppliers"
+            ><Truck />供应商</router-link
+          >
+          <router-link v-if="can('customer.read')" to="/customers"
+            ><Contact />客户管理</router-link
+          >
+          <router-link
+            v-if="
+              can('purchase.write') ||
+              can('purchase.all') ||
+              can('inventory.post')
+            "
+            to="/purchases"
+            ><ClipboardList />采购订单</router-link
+          >
           <template v-if="session.me.permissions.includes('org.manage')"
             ><router-link to="/members"><Users />企业成员</router-link
             ><router-link to="/roles"

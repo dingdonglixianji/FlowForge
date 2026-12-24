@@ -49,6 +49,14 @@ const grants: Record<string, string> = {
   "product.read": "查看商品",
   "product.write": "维护商品",
   "org.manage": "管理成员与角色",
+  "warehouse.read": "查看仓库",
+  "warehouse.write": "维护仓库",
+  "supplier.read": "查看供应商",
+  "supplier.write": "维护供应商",
+  "customer.read": "查看客户",
+  "customer.write": "维护客户",
+  "purchase.write": "维护本人采购草稿",
+  "purchase.all": "查看全企业采购单",
 };
 const offset = computed(() => (page.value - 1) * 10);
 let seq = 0;

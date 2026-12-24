@@ -26,6 +26,11 @@ import Records from "./Records.vue";
 const router = createRouter({
   history: createWebHashHistory(),
   routes: [
+    {
+      path: "/:kind(warehouses|suppliers|customers)",
+      component: () => import("./Directory.vue"),
+    },
+    { path: "/purchases", component: () => import("./Purchases.vue") },
     { path: "/:kind(products|members|roles)", component: Records },
     { path: "/:any(.*)*", redirect: "/products" },
   ],
