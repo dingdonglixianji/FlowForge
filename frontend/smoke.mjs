@@ -76,7 +76,7 @@ try {
     .locator(".el-select-dropdown__item")
     .filter({ hasText: "云帆科技" })
     .click();
-  await page.locator("header").getByText(/审计员/).waitFor();
+  await page.getByRole("heading", { name: "数据工作台" }).waitFor();
   await click("商品管理");
   await wait("温度传感器");
   if (await page.getByRole("button", { name: "新增商品" }).count())
