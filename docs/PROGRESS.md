@@ -82,3 +82,34 @@ M0 浏览器验收通过。Chrome 经 Vite 代理读到后端及数据库正常�
 ### 剩余事项
 
 容器实跑仍是 M5 部署验收缺口。按 README 在 Docker 环境启动后，从 frontend 执行 node demo.mjs --compose-test 可走 Nginx 复验，会新增随机测试数据，请使用独立开发栈。M6 继续压测、SQL 执行计划、交互优化、录屏与简历材料。现有并发断言只证明正确性，未测吞吐量和 P95。
+
+## M6 压测、SQL、交互和求职材料
+
+### 实施与测量
+
+- frontend/demo.mjs 复用真实演示夹具，load.mjs 增加 16 并发同仓同商品出库和 1、8、16 并发工作台读取。独立测试库运行三轮，每轮 320 笔出库全部成功，库存从 1,920 变为 0，321 笔不同来源流水、320 笔出库审计、待出库 0。第三轮追加 30 秒工作台读取，29,426 次，P95 20.15 ms，错误 0。scripts/check-load.mjs 已复算三个目录的全部样本。
+- Workspace.java 将七日流水查询改为先做时间范围过滤与日聚合，再左连接日期。scripts/explain.ps1 保留旧 SQL 并提取现行 SQL，在同一测试租户交替执行 EXPLAIN ANALYZE。扫描 321 行的循环数从 7 变为 1，五轮结束耗时中位数 3.55 ms 降至 0.677 ms。HTTP 出库 P95 首轮复测从 77.48 ms 增到 91.02 ms，再测为 72.22 ms，未据此宣称写性能提升。见[报告与逐请求数据](reports/M6/README.md)、[决策及面试复现](decisions/007-performance.md)。
+- Dashboard、Inventory、Purchases、Activity 增加周合计、直接打开流水、来源单返回、单商品过账数量提示、查询重置和失败重试。开发端口 8082 已换用 M6 包，经 5173 检查 API 与数据库正常。原数据保留，原登录会话需重新登录。
+
+### 失败与复验
+
+- MySQL 命令行初测未设 UTC，查询显示全零。脚本固定会话时区后，七行均一致，当日入库与出库各 1,920。Maven package 在 flowforge_test 上通过 9 个方法，含上海时间窗口边界、并发及租户隔离。
+- 首次构建因库存空态模板双引号嵌套失败，修正后构建通过。Vite 仍保留之前的错误遮罩导致 Chrome 无法点击注册，重新加载配置后 npm.cmd test 全部通过，包括 M6 新增跳转和重置断言。
+- 独立 Compose CLI v2.39.4 校验下载摘要后，config --quiet 返回 0。执行 up --build --wait 时沙箱和宿主环境都缺少 docker_engine 管道，没有可用 WSL。使用 scripts/test-nginx.ps1 在本机 Nginx 1.28.0 加载生产构建，8180 代理 8081，配置、健康与完整业务验收通过。CI 增加重建容器后的命名卷数据校验，未执行托管 CI。
+
+### 交付与余项
+
+frontend/record.mjs、encode.mjs 采集 Chrome 视口并按章节调速，输出[三分钟演示](FlowForge-M6.mp4)。FFmpeg 全片解码通过，1440 × 1000、12 fps、2,160 帧，抽查了采购与最后审批记录的字幕画面。复现命令在 [README](../README.md)。剩余验收为在可用 Linux 容器引擎上执行 Compose 启动、浏览器回归和重建后持久化检查。无公网发布。
+
+### 2026-12-20 本机 Docker 安装与重启前检查
+
+- 固件虚拟化与二级地址转换均已开启。通过管理员 DISM 启用 VirtualMachinePlatform，使用 /NoRestart，返回 3010。系统 RebootPending 为真。没有自动重启电脑。
+- winget 安装 Microsoft.WSL 首次报 0x80073d28，管理员安装成功。实测 WSL 3.0.5.0、默认版本 2、Docker Desktop 4.103.0、Docker CLI 29.10.2 和 Compose 5.8.1。
+- 新增 scripts/test-compose.ps1。首次执行通过 config --quiet，停在 docker info。Docker Desktop 状态从 starting 转为 stopped，日志 hasNoVirtualization 为真，Windows HypervisorPresent 为假。wsl --status 确认当前无法启动 WSL 2。需要先重启 Windows 使虚拟机平台生效。
+- 容器构建、容器内业务回归、重建后的数据对照尚未执行。后续按 README 的部署复验步骤继续。此前宿主机 Nginx 验收保留为独立证据。
+
+### 2026-12-20 重启后 M6 剩余验收通过
+
+Windows 重启后 HypervisorPresent 为真，docker-desktop 在 WSL 2 运行。Docker Engine 29.10.2、Compose v5.8.1 已启动。运行 `.\scripts\test-compose.ps1` 完成独立项目构建、Chrome 端到端测试、强制重建和数据库对账。三个容器 ID 全部变化，MySQL 卷保持不变，重建前后 22 行快照完全一致。重建后首页 200，API 与数据库均健康。见[运行日志、快照和复现说明](reports/M6/README.md#容器重建复验)。
+
+验收栈保留在 127.0.0.1:8180。README 提供本次项目的停止和恢复命令。未改动宿主开发库，未发布公网，未执行托管 CI。
