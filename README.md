@@ -21,6 +21,7 @@ cd backend
 - M2 增加仓库和往来单位管理，实现采购草稿、金额复算与明细快照
 - M3 接入可配置金额分支审批，支持版本发布、待办、撤回和驳回重提
 - M4 实现采购收货、销售出库、库存流水与幂等并发扣减
+- M5 上线数据工作台、站内通知和操作审计，接入演示数据与全栈部署
 
 [实施记录](docs/PROGRESS.md)
 
@@ -189,3 +190,55 @@ sequenceDiagram
 | 同键 10 次并发收货 | 返回相同结果，余额 10，入库流水 1 笔 |
 | 余额 10，20 张不同销售单并发各扣 1 | 成功 10、库存不足 10，余额 0，出库流水 10 笔 |
 | 两项明细中第二项缺货 | 第一项余额保持 5，订单仍待出库，无新增出库流水、审计或幂等记录；补货后原键重试成功 |
+
+## M5 快速演示
+
+启动 Windows 服务后打开 [数据工作台](http://127.0.0.1:5173/#/dashboard)。首次准备数据时在 frontend 执行 `npm.cmd run demo`。仅在本机开发环境执行一次即可。该命令通过真实 HTTP 接口创建一组随机账号、企业与单据，每次执行都会新增一组，已有数据保留。启动应用和迁移不会加载演示数据。凭据写入命令打印的 `.local/demo-随机串.json`，仅供本机使用，勿上传或截图。
+
+### 三分钟演示
+
+提前用独立浏览器配置文件分别登录下面的账号。普通标签页会共享会话。注册接口会给每个新账号创建自己的企业，演示时选择海川制造 A。北辰工业 B 已通过 9,999.99 元的单节点审批收货 1 台。
+
+| 时间 | 账号与操作 | 预期 |
+|---|---|---|
+| 0:00 | admin 在流程设计发布已有草稿 | 低于一万元走主管，达到一万元增加财务 |
+| 0:25 | buy 打开采购订单中的 20 台 × 600 元草稿并提交，lead 通过 | finance 工作台显示 1 个待办，store 库存无余额行，数量为 0 |
+| 1:00 | finance 通过，store 刷新工作台，从待收货进入详情确认收货 | 批准时仍为 0，收货后 20 台 |
+| 1:30 | sell 提交已有 6 台销售草稿，store 从待出库确认出库 | 余 14 台。用浏览器网络面板重发同一 ship 请求，保留原始请求键、会话和请求体，刷新后仍为两笔流水 |
+| 2:10 | admin 切到 B，以审计员查看 M01 和 A 的单据 | B 余 1 台。用 B 当前会话和 X-Context 请求 A 的采购、销售详情均为 404 |
+| 2:35 | admin 切回 A，从库存流水打开采购单，查看审批时间线，再在操作审计筛选出库 | 核对申请人、主管、财务、仓管与来源单。adminb 是 B 管理员 |
+
+自动复现使用下文 8081 与 5174 测试服务，在 frontend 执行 `node demo.mjs --test`。该脚本混合使用 Playwright 浏览器和真实 HTTP 会话，自动执行同键重放及跨租户请求。完整回归 `npm.cmd test` 还会操作 Chrome 中的流程发布、审批、收货和出库界面。测试使用独立随机数据，保留手动演示的草稿。
+
+![数据工作台](docs/dashboard.png)
+
+[站内通知截图](docs/inbox.png) · [操作审计截图](docs/audit.png)
+
+### 工作台与追溯接口
+
+沿用 /api/v1、X-Context 和写请求 CSRF 约定。列表支持 page、size，默认每页 20 条，上限 100。
+
+| 接口 | 范围和筛选 |
+|---|---|
+| GET /dashboard | 当前角色可处理的待办、本人未读数、可见的待收货与待出库数。inventory.read 可看包含今天的上海时间七个自然日，汇总各商品过账数量，不做单位换算 |
+| GET /notifications | 仅本企业当前成员，onlyUnread=true 仅未读 |
+| POST /notifications/{id}/read | 请求体为 {}，重复读取保留首次时间，其他收件人的记录返回 404 |
+| GET /audit-logs | audit.read，管理员、审计员默认拥有。action、traceId 精确查询，actor 邮箱与 resource 路径包含匹配。记录流程发布、采购审批及履约状态变更，不记录请求体、Cookie 和口令 |
+
+暂不提供推送或自动刷新，跨账号操作后点刷新。详见[设计取舍](docs/decisions/006-workspace.md)及[测试证据](docs/reports/M5.txt)。
+
+### Docker Compose 全栈部署
+
+需 Docker Compose v2 与 Linux 容器。仓库根目录执行以下 PowerShell 命令。若已有 .env，保留原有数据库密码。首次启动需要拉取镜像、Maven 和 npm 依赖。
+
+```powershell
+if (!(Test-Path .env)) {
+  "DB_PASSWORD=$([guid]::NewGuid().ToString('N'))","MYSQL_ROOT_PASSWORD=$([guid]::NewGuid().ToString('N'))" | Set-Content .env -Encoding ascii
+}
+docker compose --env-file .env -f deploy/compose.yaml config --quiet
+docker compose --env-file .env -f deploy/compose.yaml up --build --wait --wait-timeout 240
+Invoke-RestMethod http://127.0.0.1:8180/api/v1/health
+docker compose --env-file .env -f deploy/compose.yaml ps
+```
+
+浏览器访问 http://127.0.0.1:8180 。Nginx 提供 Vue 静态文件并保留 /api 路径代理至 api:8082，数据库地址为 mysql:3306。宿主机仅绑定回环 8180。可选开发数据在 frontend 执行 `npm.cmd ci` 后运行 `node demo.mjs --compose-dev`。停止用 `docker compose --env-file .env -f deploy/compose.yaml down`，保留命名卷。该配置面向本机，生产还需 HTTPS、Secure Cookie 与独立密钥管理。
