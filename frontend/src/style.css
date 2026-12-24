@@ -1,0 +1,274 @@
+:root {
+  font:
+    14px "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  color: #142845;
+  background: #f3f6fb;
+  --el-color-primary: #2255d4;
+  --el-border-radius-base: 7px;
+  --el-font-family: inherit;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+strong,
+.link,
+header,
+nav a,
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+strong {
+  font:
+    700 24px "Segoe UI",
+    sans-serif;
+  letter-spacing: -0.7px;
+}
+strong svg {
+  width: 32px;
+  height: 32px;
+}
+.gate,
+.shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 46% 1fr;
+}
+.scene {
+  background: linear-gradient(145deg, #132e87, #245be0);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 8% 12%;
+  position: relative;
+  overflow: hidden;
+}
+.scene strong {
+  position: absolute;
+  top: 7%;
+}
+.scene h1 {
+  font-size: clamp(28px, 3vw, 46px);
+  margin: 66px 0 14px;
+  letter-spacing: 1px;
+}
+.scene p {
+  color: #d3e5ff;
+  font-size: 16px;
+}
+.scene > svg {
+  width: 110%;
+  margin: 6% -5% 0;
+}
+.entry {
+  display: grid;
+  place-items: center;
+  background: white;
+  padding: 38px 24px;
+}
+.entry form {
+  width: min(370px, 100%);
+}
+h2 {
+  font-size: 26px;
+}
+.entry p {
+  color: #72819a;
+  margin: 10px 0 36px;
+}
+form > label {
+  display: block;
+  margin: 0 0 22px;
+  font-weight: 500;
+}
+form input:not([class]) {
+  display: block;
+  border: 1px solid #d6deeb;
+  border-radius: 7px;
+  padding: 13px 14px;
+  font: inherit;
+  width: 100%;
+  margin-top: 9px;
+  outline-color: #2255d4;
+}
+.entry .el-button {
+  width: 100%;
+  height: 46px;
+  font-size: 16px;
+  margin-top: 6px;
+}
+.link {
+  color: #2155ce;
+  border: none;
+  background: none;
+  padding: 0;
+}
+.entry .link {
+  margin: 23px auto 52px;
+}
+.health {
+  justify-content: center;
+}
+.shell {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+aside {
+  background: #11264a;
+  color: white;
+  padding: 26px 16px;
+  display: flex;
+  flex-direction: column;
+}
+aside strong {
+  padding-left: 9px;
+}
+aside strong svg {
+  color: #81afff;
+}
+nav {
+  margin-top: 26px;
+}
+nav a {
+  color: #c3d2ee;
+  text-decoration: none;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  gap: 14px;
+}
+nav svg {
+  width: 19px;
+  height: 19px;
+}
+nav a:hover {
+  background: #213c64;
+}
+nav a.router-link-active {
+  background: #275dd7;
+  color: white;
+}
+aside .health {
+  margin-top: auto;
+  color: #cad8f5;
+}
+header {
+  padding: 16px 4%;
+  background: white;
+  border-bottom: 1px solid #e1e7f0;
+  flex-wrap: wrap;
+  color: #526580;
+}
+header span:not([class]),
+.tools > span {
+  margin-left: auto;
+}
+article {
+  padding: 36px 4%;
+}
+.bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.bar .el-button {
+  height: 36px;
+}
+.sheet {
+  background: white;
+  border: 1px solid #e0e6ef;
+  margin-top: 24px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.tools {
+  padding: 20px;
+  justify-content: flex-start;
+}
+.tools .el-input {
+  width: min(280px, 100%);
+}
+.tools .el-select {
+  width: 130px;
+}
+.tools > span {
+  color: #6e7e97;
+}
+.el-table {
+  --el-table-header-bg-color: #f6f8fc;
+  --el-table-header-text-color: #546682;
+  --el-table-text-color: #1b3452;
+  --el-table-row-hover-bg-color: #f4f8ff;
+  --el-table-border-color: #edf1f7;
+}
+.el-table .cell {
+  padding: 6px 20px;
+}
+.el-pagination {
+  padding: 18px;
+  justify-content: flex-end;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 34px;
+}
+form .el-select {
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .shell,
+  .gate {
+    display: block;
+  }
+  .scene {
+    padding: 26px;
+  }
+  .scene strong {
+    position: static;
+  }
+  .scene h1,
+  .scene p,
+  .scene > svg,
+  aside .health {
+    display: none;
+  }
+  nav {
+    display: flex;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  nav a {
+    padding: 8px;
+    gap: 4px;
+    margin: 0;
+  }
+  aside {
+    padding: 18px 12px 8px;
+  }
+  header span:not([class]) {
+    margin: 0;
+    font-size: 12px;
+  }
+  article {
+    padding-top: 22px;
+  }
+  .entry {
+    min-height: calc(100vh - 84px);
+  }
+  .tools {
+    padding: 14px;
+  }
+}
