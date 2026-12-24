@@ -52,7 +52,7 @@ async function change(tenantId: string) {
   try {
     const next = await session.api<Me>("me/active-tenant", { tenantId });
     session.me = undefined;
-    await router.replace("/products");
+    await router.replace("/dashboard");
     session.me = next;
   } catch {}
 }
@@ -62,7 +62,7 @@ async function logout() {
   try {
     await session.api("auth/logout", {});
     session.me = undefined;
-    await router.replace("/products");
+    await router.replace("/dashboard");
   } catch {}
 }
 </script>
@@ -170,6 +170,13 @@ async function logout() {
       <aside>
         <strong><Layers3 />FlowForge</strong>
         <nav>
+          <router-link to="/dashboard"
+            ><LayoutDashboard />数据工作台</router-link
+          >
+          <router-link to="/notifications"><Bell />站内通知</router-link>
+          <router-link v-if="can('audit.read')" to="/audit-logs"
+            ><ScrollText />操作审计</router-link
+          >
           <router-link to="/products"><Boxes />商品管理</router-link>
           <router-link to="/tasks"><ListChecks />审批中心</router-link>
           <router-link v-if="can('org.manage')" to="/workflows"

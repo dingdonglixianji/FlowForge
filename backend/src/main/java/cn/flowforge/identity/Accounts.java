@@ -24,10 +24,10 @@ class Accounts {
         long t=lastId();
         db.update("insert into memberships(tenant_id,user_id) values(?,?)",t,uid);
         long member=lastId();
-        long admin=addRole(t,"ADMIN","企业管理员",List.of("org.manage","product.read","product.write","warehouse.read","warehouse.write","supplier.read","supplier.write","customer.read","customer.write","purchase.write","purchase.all","sales.write","sales.all","inventory.read"));
+        long admin=addRole(t,"ADMIN","企业管理员",List.of("org.manage","product.read","product.write","warehouse.read","warehouse.write","supplier.read","supplier.write","customer.read","customer.write","purchase.write","purchase.all","sales.write","sales.all","inventory.read","audit.read"));
         db.update("insert into member_roles values(?,?,?)",t,member,admin);
         addRole(t,"STORE","仓管",List.of("product.read","product.write","warehouse.read","warehouse.write","inventory.read","inventory.post"));
-        addRole(t,"AUDIT","审计员",List.of("product.read","warehouse.read","supplier.read","customer.read","purchase.all","sales.all","inventory.read"));
+        addRole(t,"AUDIT","审计员",List.of("product.read","warehouse.read","supplier.read","customer.read","purchase.all","sales.all","inventory.read","audit.read"));
         addRole(t,"BUY","采购员",List.of("product.read","warehouse.read","supplier.read","supplier.write","purchase.write"));
         addRole(t,"SELL","销售员",List.of("product.read","warehouse.read","customer.read","customer.write","sales.write"));
         addRole(t,"LEAD","主管",List.of("product.read"));

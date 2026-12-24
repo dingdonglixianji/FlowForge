@@ -1,0 +1,29 @@
+2026-12-19 Windows / JDK 21 / MySQL 8.4.10 / Node 24 / Chrome
+backend: mvnw.cmd -s ../.local/settings.xml -B package (DB_NAME=flowforge_test)
+M4 rollback: first qty=5, no partial movement, READY, retry after restock qty=2
+M4 receive: 10 responses, 1 movement, qty=10
+M4 ship: 20 requests, 10 shipped, 10 insufficient, qty=0, 10 outgoing movements
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 23.58 s -- in cn.flowforge.InventoryTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.557 s -- in cn.flowforge.IsolationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.262 s -- in cn.flowforge.RollbackTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.765 s -- in cn.flowforge.WorkspaceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  44.565 s
+frontend: npm.cmd run build
+✓ built in 6.76s
+frontend: npm.cmd test (Vite 5174 / API 8081)
+Chrome smoke passed
+M2 Chrome passed
+M3 Chrome passed
+M4 Chrome passed: received 20, shipped 6, replayed HTTP request, 14 remaining, 2 movements
+M5 Chrome passed: B 9999.99 lead only; A 12000 lead + finance; inbox read; 0 -> 20 -> 14 -> 14; 2 movements; B M01=1, PO/SO 404; A actors, audit and source verified
+frontend: node demo.mjs --test (additional replay notification count assertion)
+M5 Chrome passed: B 9999.99 lead only; A 12000 lead + finance; inbox read; 0 -> 20 -> 14 -> 14; 2 movements; B M01=1, PO/SO 404; A actors, audit and source verified
+Fresh schema and restart on 18085
+Successfully applied 6 migrations to schema `flowforge_m5_e4588e0f`, now at version v6 (execution time 00:00.971s)
+Schema `flowforge_m5_e4588e0f` is up to date. No migration necessary.
+database migrations permissions users_count tenants_count deployments
+flowforge_m5_e4588e0f 6 16 0 0 0
+flowforge_m5_e4588e0f 6 16 0 0 0
+Compose: YAML parsed, Dockerfile paths checked. No Docker runtime. Hosted CI not run.

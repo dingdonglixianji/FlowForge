@@ -71,6 +71,8 @@ public class Posting {
             db.update("""
                 insert into audit_logs(tenant_id,actor,action,resource,trace_id) values(?,?,?,?,?)
                 """,a.tenant(),a.member(),action.toUpperCase(Locale.ROOT),k.table+"/"+id,UUID.randomUUID().toString());
+            if(stock) db.update("insert into notifications(tenant_id,recipient,message) values(?,?,?)",
+                a.tenant(),h.owner,h.number+(k==Kind.PURCHASE?" 已收货":" 已出库"));
             return Map.of("id",Long.toString(id),"orderNo",h.number,"status",target,"version",h.version+1);
         });
     }

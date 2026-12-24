@@ -4,9 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node smoke.mjs && node purchasing.mjs && node approval.mjs",
+    "test": "node smoke.mjs && node purchasing.mjs && node approval.mjs && node demo.mjs --test",
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build"
+    "build": "vue-tsc --noEmit && vite build",
+    "demo": "node demo.mjs --dev"
   },
   "keywords": [],
   "author": "",

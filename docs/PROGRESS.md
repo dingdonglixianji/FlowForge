@@ -62,3 +62,23 @@ M0 浏览器验收通过。Chrome 经 Vite 代理读到后端及数据库正常�
 ### 后续
 
 当前仅支持整单履约，幂等记录未配置过期清理。并发测试验证业务正确性，未测吞吐量及 P95。Docker 和托管 CI 未执行。M5 接入工作台、通知、审计筛选、演示数据与全栈部署。
+
+## M5 工作台、通知、审计与演示
+
+### 交付范围
+
+- 对照 项目规划 完成工作台、收件箱、操作审计、开发数据生成与三分钟场景。Flyway V6 补齐 audit.read 和查询索引。开发库 V5 升级到 V6，保留旧业务数据。本机 5173 代理 8082，重启后旧会话需要重新登录。
+- Workspace、ApprovalQueries、Orders、Posting、Accounts 分别负责查询与已读、待办条件、订单可见范围、过账通知与初始化授权。Dashboard.vue、Activity.vue、App.vue、Records.vue、Purchases.vue 接入首页、筛选、权限和跳转。见[架构与面试要点](decisions/006-workspace.md)。
+- frontend/demo.mjs 用独立会话经真实 API 创建两家演示企业及所需角色，另有注册时自动创建的个人企业。开发模式停在 A 的流程、采购和销售草稿。实际执行 npm.cmd run demo 后逐个登录七个账号，确认默认角色、采购 12,000 元、销售草稿和 B 余额 1。凭据在本地忽略目录，未写入文档。
+- deploy/compose.yaml、两个 Dockerfile、构建上下文白名单及 frontend/nginx.conf 组成全栈。新增 CI compose 作业，在隔离容器执行健康检查与浏览器脚本。仅验证 YAML 语法与上下文路径。本机无 Docker 或 Podman，未实跑镜像构建、Nginx、Compose 或托管 CI。
+
+### 失败与复验
+
+1. 首页调整后 smoke.mjs 在切换企业时误把常驻导航当成页面加载完成，提前点击商品管理，最终等待温度传感器超时。改为清除旧会话视图、路由切换后挂载新上下文，测试等待工作台标题。复跑 M1 至 M5 通过，旧截图保留，测试截图写入 .local。
+2. PowerShell 直接传递连写的 MySQL 主机参数时客户端把地址识别为 127。分开传递 -h 与 127.0.0.1 后成功。为迁移测试新建独立空库 flowforge_m5_e4588e0f，临时端口 18085 连续启动同一包两次，两次健康检查通过，均为 6 条成功迁移、16 条权限、0 用户、0 企业、0 流程部署。保留该库，临时服务已退出。
+3. JDK 21 和 MySQL 8.4.10 上按 README 设置 flowforge_test 执行 Maven Wrapper package，9 个方法通过。WorkspaceTest 覆盖审计白名单、查询权限、分页、同企业其他收件人、重复已读与跨企业 404。InventoryTest 新增上海零点边界。M1 至 M4 并发、回滚和金额边界测试均通过。
+4. frontend 执行 npm.cmd run build、npm.cmd test。真实 Chrome 界面与 HTTP 混合验证，B 的 9,999.99 元只经主管，A 的 12,000 元经过主管及财务。主管处理后财务待办为 1，批准前后库存均为 0。仓管入 20 出 6，同键重放后余 14，流水两笔。B 的 M01 余 1，读取 A 采购和销售详情均为 404。回 A 核对审批人、仓管、来源单、审计筛选和七天合计。见[测试摘录](reports/M5.txt)与[工作台截图](dashboard.png)。
+
+### 剩余事项
+
+容器实跑仍是 M5 部署验收缺口。按 README 在 Docker 环境启动后，从 frontend 执行 node demo.mjs --compose-test 可走 Nginx 复验，会新增随机测试数据，请使用独立开发栈。M6 继续压测、SQL 执行计划、交互优化、录屏与简历材料。现有并发断言只证明正确性，未测吞吐量和 P95。

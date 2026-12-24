@@ -59,6 +59,7 @@ const grants: Record<string, string> = {
   "purchase.all": "查看全企业采购单",
   "sales.write": "维护本人销售单",
   "sales.all": "查看全企业销售单",
+  "audit.read": "查询企业操作审计",
   "inventory.read": "核对库存和已过账单据",
   "inventory.post": "执行收货与出库",
 };

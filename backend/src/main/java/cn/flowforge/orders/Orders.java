@@ -53,6 +53,16 @@ public class Orders {
         return new ArrayList<>(List.of(a.tenant(),all,own,a.member(),post,k.pending,posted,k.posted));
     }
 
+    public Optional<Long> pending(Kind k,Scope a){
+        var p=a.permissions();
+        if(!p.contains(k.table+".all")&&!p.contains(k.table+".write")&&!p.contains("inventory.post"))
+            return Optional.empty();
+        var args=scope(k,a);
+        args.add(k.pending);
+        return Optional.of(db.queryForObject(k.sql("select count(*) from {order}_orders o"+SCOPE+" and o.status=?"),
+                Long.class,args.toArray()));
+    }
+
     public Object list(Kind k,Scope a,String q,String status,int page,int size){
         if(page<1||size<1||size>100)throw new ResponseStatusException(BAD_REQUEST,"分页参数错误");
         String where=SCOPE+" and (locate(?,o.order_no)>0 or locate(?,o.{partner}_name)>0) and (?='' or o.status=?)";
