@@ -24,3 +24,21 @@ M0 浏览器验收通过。Chrome 经 Vite 代理读到后端及数据库正常�
 - 在 backend 按 README 设置 flowforge_test 后执行 mvnw.cmd -s ../.local/settings.xml -B package。3 个 JUnit 测试方法全部通过，无失败、错误或跳过。IsolationTest 新增采购场景，覆盖角色与本人范围、跨企业单头和明细引用、停用三类资料、重复商品、金额溢出、伪造总额、版本冲突、名称快照和失败后原单保留。Flowable 回滚及 M1 隔离回归通过。
 - frontend 执行 npm.cmd run build 与 npm.cmd test。Chrome 首轮选择第二行商品时匹配到关闭中的旧下拉框，改用当前控件的 aria-controls 定位，并修正末尾断言引用的列表变量。重跑 smoke.mjs 和 purchasing.mjs 均通过。验证客户编辑、多行保存、刷新后读取、40.28 元改为 40.48 元，以及停用商品不可新选、旧单保存被拒绝。
 - 已通过 5173 代理检查健康接口，后端和数据库均正常。OpenAPI 可访问，资料接口中的 resource 取 warehouses 或 partners。暂未执行 Docker 和托管 CI。M3 将实现规则发布、审批分支、提交及历史版本。
+
+## M3 Flowable 采购审批
+
+### 交付与边界
+
+- backend 的 Engine 与 workflow 包接入 Flowable 7.1.0。V4__approval.sql 增加流程版本、审批轮次、任务索引、审批动作、站内通知、审计日志。提交、处理和撤回与引擎共享本地事务。配置限定一个金额阈值和两条角色串行路径，见 [架构决策 004](decisions/004-workflow.md)。
+- frontend/src 的 Workflows、Tasks、Timeline、approval.ts、Purchases、App 和路由提供设计、路径试算、发布、待办、已办、我发起的、单据操作及历史快照。frontend/approval.mjs 使用三组独立账号。截图见 [设计器](workflow.png) 与 [审批详情](approval.png)。
+
+### 测试记录
+
+- 在 backend 使用 README 的 flowforge_test 环境执行 mvnw.cmd -s ../.local/settings.xml -B package。最终 4 个测试方法通过，失败、错误、跳过均为 0。IsolationTest.approval 验证 9,999.99 与 10,000.00 分支、最大阈值精度、发布后旧版本在途、同名跨企业流程、本人兼主管无权自审、越权、拒绝必填、撤回重提与三轮快照。
+- 两名主管并发处理同一任务，结果为一次 200、一次 409。停用下一级唯一财务成员后主管审批返回 409，原待办保留，未增加审批动作。恢复成员后同一任务成功继续。RollbackTest 使用运行时引擎验证流程与业务行联合回滚。
+- frontend 执行 npm.cmd run build 通过。独立测试服务 8081 和 5174 上 npm.cmd test 的 M1、M2、M3 三条 Chrome 流程通过。三账号 12,000 元订单经历撤回、财务拒绝、修订、重提和批准。最终数据库元数据配置调整后复跑了后端测试与本机启动检查。
+
+### 问题修复与下一步
+
+- 首轮配置类名与引擎 Bean 重名导致启动失败，将实例改名 processEngine。演示库从 V3 升级到 V4 后，早期配置在同一 MySQL 实例检测到了测试库的 ACT 表，误走升级分支并报缺少 ACT_GE_PROPERTY。显式设置当前 JDBC catalog 和 nullDatabaseMeansCurrent 后，演示库独立完成首次建表，未清库。
+- 本阶段批准后状态为 APPROVED，不写库存。通知及审计在事务中落库，查询页在 M5 实现。Docker Compose 和托管 CI 未在本机执行。M4 将实现收货、销售与出库、库存余额和流水及幂等并发测试。
