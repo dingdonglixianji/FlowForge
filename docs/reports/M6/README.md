@@ -1,6 +1,6 @@
 # M6 本机验收报告
 
-2026-12-19，Windows 10.0.26200，i7-13650HX，20 个逻辑处理器，系统可见内存 16,849,256,448 字节。Corretto 21.0.13、Spring Boot 3.5.5、Flowable 7.1.0、MySQL 8.4.10、Node 24.22.1。应用、数据库及负载发生器共用一台机器。Windows 上的命令见[根目录说明](../../../README.md)。
+2026-12-19，Windows 10.0.26200，i7-13650HX，20 个逻辑处理器，系统可见内存 16,849,256,448 字节。Corretto 21.0.13、Spring Boot 3.5.5、Flowable 7.1.0、MySQL 8.4.10、Node 24.22.1。应用、数据库及负载发生器共用一台机器。Windows 上的命令见[开发与验收指南](../../DEVELOPMENT.md)。
 
 ## 测量方式
 
@@ -37,7 +37,7 @@ Playwright APIRequestContext 经回环 HTTP 直连 8081。写操作共用一个�
 ## 验收边界
 
 - [Maven](maven.txt) 9 个方法通过，[生产构建](frontend.txt) 和 [Chrome 回归](chrome.txt) 通过。脚本沿用 M5 输出标识，新增工作台跳转、库存重置、来源回跳与审计重置断言。
-- 首次[配置检查](config.txt)通过，随后因缺少 Docker 引擎管道而[启动失败](compose.txt)。当时另行验证了 [Windows Nginx](nginx.txt)。安装 Docker Desktop 并重启后已完成下述本机容器验收，未运行托管 CI。
+- 首次[配置检查](config.txt)通过，随后因缺少 Docker 引擎管道而[启动失败](compose.txt)。当时另行验证了 [Windows Nginx](nginx.txt)。安装 Docker Desktop 并重启后已完成下述本机容器验收。后续托管 CI 也已通过，见[GitHub Actions 运行记录](https://github.com/dingdonglixianji/FlowForge/actions/runs/51619196033)。
 - [录屏步骤](record.txt) 和 [完整解码](video.txt) 通过。视频使用真实测试数据，浏览器会话独立，重放和 404 通过 HTTP 断言核实。录屏只展示应用视口，字幕解释网络操作。
 
 ## 容器重建复验

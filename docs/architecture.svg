@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 462" width="960" height="462" role="img" aria-labelledby="title desc">
+  <title id="title">FlowForge 本地部署架构</title>
+  <desc id="desc">浏览器通过 Nginx 访问 Vue 和 Spring Boot。业务模块与内嵌 Flowable 使用同一事务管理器，数据持久化到 MySQL 命名卷。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#486784" d="M0 0 L8 4 L0 8Z"/></marker>
+  </defs>
+  <rect width="960" height="462" rx="16" fill="#F5F8FC"/>
+  <g font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle">
+  <rect x="24" y="22" width="222" height="76" rx="12" fill="#142F4C" stroke="none"/>
+  <text x="135" y="54" font-size="20" fill="white" font-weight="700">浏览器</text>
+  <text x="135" y="80" font-size="17" fill="#C5D8EE" font-weight="500">127.0.0.1:8180</text>
+  <rect x="330" y="22" width="606" height="76" rx="12" fill="#E0F2FE" stroke="#8AC5EC"/>
+  <text x="633" y="53" font-size="20" fill="#075985" font-weight="700">web    /    Nginx</text>
+  <text x="633" y="80" font-size="17" fill="#075985" font-weight="500">提供 Vue 静态资源，转发同源 API 请求</text>
+  <rect x="24" y="149" width="912" height="190" rx="12" fill="#FFFFFF" stroke="#A4BCD5"/>
+  <text x="480" y="182" font-size="20" fill="#153E68" font-weight="700">api    /    Spring Boot    ·    会话认证、企业上下文与角色授权</text>
+  <rect x="44" y="202" width="210" height="76" rx="12" fill="#EDF3FA" stroke="none"/>
+  <text x="149" y="233" font-size="19" fill="#153E68" font-weight="700">采购与销售</text>
+  <text x="149" y="258" font-size="16" fill="#415E7B" font-weight="500">单据与基础资料</text>
+  <rect x="264" y="202" width="210" height="76" rx="12" fill="#EDF3FA" stroke="none"/>
+  <text x="369" y="233" font-size="19" fill="#153E68" font-weight="700">审批与流程版本</text>
+  <text x="369" y="258" font-size="16" fill="#415E7B" font-weight="500">内嵌 Flowable</text>
+  <rect x="484" y="202" width="210" height="76" rx="12" fill="#EDF3FA" stroke="none"/>
+  <text x="589" y="233" font-size="19" fill="#153E68" font-weight="700">库存与流水</text>
+  <text x="589" y="258" font-size="16" fill="#415E7B" font-weight="500">幂等与条件扣减</text>
+  <rect x="704" y="202" width="210" height="76" rx="12" fill="#EDF3FA" stroke="none"/>
+  <text x="809" y="233" font-size="19" fill="#153E68" font-weight="700">工作台与审计</text>
+  <text x="809" y="258" font-size="16" fill="#415E7B" font-weight="500">待办与站内通知</text>
+  <text x="480" y="314" font-size="18" fill="#314F6E" font-weight="500">Spring 事务管理器    ·    JdbcTemplate / MyBatis / Flowable</text>
+  <rect x="24" y="386" width="912" height="56" rx="12" fill="#D9F5F0" stroke="#78CFC0"/>
+  <text x="480" y="421" font-size="19" fill="#095D52" font-weight="700">mysql    /    MySQL 8.4    ·    业务表与流程引擎表    ·    命名卷持久化</text>
+  <text x="565" y="130" font-size="16" fill="#415E7B" font-weight="500">/api → api:8082</text>
+  <text x="550" y="369" font-size="16" fill="#415E7B" font-weight="500">mysql:3306</text>
+  </g>
+  <path d="M246 60 H326" stroke="#486784" stroke-width="2.3" fill="none" marker-end="url(#arrow)"/>
+  <path d="M480 98 V145" stroke="#486784" stroke-width="2.3" marker-end="url(#arrow)"/>
+  <path d="M480 339 V382" stroke="#486784" stroke-width="2.3" marker-end="url(#arrow)"/>
+</svg>

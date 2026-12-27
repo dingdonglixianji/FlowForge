@@ -99,17 +99,17 @@ M0 浏览器验收通过。Chrome 经 Vite 代理读到后端及数据库正常�
 
 ### 交付与余项
 
-frontend/record.mjs、encode.mjs 采集 Chrome 视口并按章节调速，输出[三分钟演示](FlowForge-M6.mp4)。FFmpeg 全片解码通过，1440 × 1000、12 fps、2,160 帧，抽查了采购与最后审批记录的字幕画面。复现命令在 [README](../README.md)。剩余验收为在可用 Linux 容器引擎上执行 Compose 启动、浏览器回归和重建后持久化检查。无公网发布。
+frontend/record.mjs、encode.mjs 采集 Chrome 视口并按章节调速，输出[三分钟演示](FlowForge-M6.mp4)。FFmpeg 全片解码通过，1440 × 1000、12 fps、2,160 帧，抽查了采购与最后审批记录的字幕画面。复现命令在 [录屏指南](DEVELOPMENT.md#重新录屏)。剩余验收为在可用 Linux 容器引擎上执行 Compose 启动、浏览器回归和重建后持久化检查。无公网发布。
 
 ### 2026-12-20 本机 Docker 安装与重启前检查
 
 - 固件虚拟化与二级地址转换均已开启。通过管理员 DISM 启用 VirtualMachinePlatform，使用 /NoRestart，返回 3010。系统 RebootPending 为真。没有自动重启电脑。
 - winget 安装 Microsoft.WSL 首次报 0x80073d28，管理员安装成功。实测 WSL 3.0.5.0、默认版本 2、Docker Desktop 4.103.0、Docker CLI 29.10.2 和 Compose 5.8.1。
 - 新增 scripts/test-compose.ps1。首次执行通过 config --quiet，停在 docker info。Docker Desktop 状态从 starting 转为 stopped，日志 hasNoVirtualization 为真，Windows HypervisorPresent 为假。wsl --status 确认当前无法启动 WSL 2。需要先重启 Windows 使虚拟机平台生效。
-- 容器构建、容器内业务回归、重建后的数据对照尚未执行。后续按 README 的部署复验步骤继续。此前宿主机 Nginx 验收保留为独立证据。
+- 容器构建、容器内业务回归、重建后的数据对照尚未执行。后续按[部署复验步骤](DEVELOPMENT.md#部署复验)继续。此前宿主机 Nginx 验收保留为独立证据。
 
 ### 2026-12-20 重启后 M6 剩余验收通过
 
 Windows 重启后 HypervisorPresent 为真，docker-desktop 在 WSL 2 运行。Docker Engine 29.10.2、Compose v5.8.1 已启动。运行 `.\scripts\test-compose.ps1` 完成独立项目构建、Chrome 端到端测试、强制重建和数据库对账。三个容器 ID 全部变化，MySQL 卷保持不变，重建前后 22 行快照完全一致。重建后首页 200，API 与数据库均健康。见[运行日志、快照和复现说明](reports/M6/README.md#容器重建复验)。
 
-验收栈保留在 127.0.0.1:8180。README 提供本次项目的停止和恢复命令。未改动宿主开发库，未发布公网，未执行托管 CI。
+验收栈保留在 127.0.0.1:8180。[部署指南](DEVELOPMENT.md#部署复验)提供本次项目的停止和恢复命令。未改动宿主开发库，未发布公网。后续托管 CI 的 verify 和 compose 作业均通过，见[GitHub Actions 运行记录](https://github.com/dingdonglixianji/FlowForge/actions/runs/51619196033)。
